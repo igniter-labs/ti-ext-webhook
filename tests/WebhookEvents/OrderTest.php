@@ -74,8 +74,10 @@ it('runs webhook event when customer places an order', function(): void {
     Order::withoutEvents(fn() => $order->markAsPaymentProcessed());
 
     Queue::assertPushed(CallWebhookJob::class, function(CallWebhookJob $job) use ($order): true {
+        // The payload reads the order before its totals, which it sends as order_totals.
+        // Reading the totals loads them onto this same order, so leave them out here.
         expect($job->payload)->toHaveKey('action', 'placed')
-            ->toHaveKey('order', $order->toArray())
+            ->toHaveKey('order', array_except($order->toArray(), ['totals']))
             ->toHaveKey('order_menus', $order->getOrderMenusWithOptions()->toArray())
             ->toHaveKey('order_totals', $order->getOrderTotals()->toArray());
 
