@@ -47,7 +47,8 @@ class WebhookManager
 
     public function applyWebhookConfigValues(): void
     {
-        Config::set('webhook-server.verify_ssl', Settings::get('verify_ssl') ?: Config::get('webhook-server.verify_ssl'));
+        $verifySsl = Settings::get('verify_ssl');
+        Config::set('webhook-server.verify_ssl', is_null($verifySsl) || $verifySsl === '' ? Config::get('webhook-server.verify_ssl') : (bool)$verifySsl);
         Config::set('webhook-server.timeout_in_seconds', Settings::get('timeout_in_seconds') ?: Config::get('webhook-server.timeout_in_seconds'));
         Config::set('webhook-server.tries', Settings::get('tries') ?: Config::get('webhook-server.tries'));
         Config::set('webhook-server.signature_header_name', Settings::get('server_signature_header') ?: Config::get('webhook-server.signature_header_name'));

@@ -62,6 +62,24 @@ it('applies webhook config values', function(): void {
         ]);
 });
 
+it('applies a disabled verify ssl setting', function(): void {
+    config(['webhook-server.verify_ssl' => true]);
+    Settings::set(['verify_ssl' => 0]);
+
+    $this->manager->applyWebhookConfigValues();
+
+    expect(config('webhook-server.verify_ssl'))->toBeFalse();
+});
+
+it('keeps the default verify ssl config when the setting is unset', function(): void {
+    config(['webhook-server.verify_ssl' => true]);
+    Settings::clearInternalCache();
+
+    $this->manager->applyWebhookConfigValues();
+
+    expect(config('webhook-server.verify_ssl'))->toBeTrue();
+});
+
 it('lists event objects', function(): void {
     // Mock the listEvents method
     $mockManager = Mockery::mock($this->manager)->makePartial();
