@@ -137,6 +137,9 @@ it('queues a webhook whose event parameters hold objects that cannot be serializ
     {
         public string $name = 'Preparation';
 
+        /**
+         * @var \Closure(): true
+         */
         public $callback;
 
         public function __construct()
