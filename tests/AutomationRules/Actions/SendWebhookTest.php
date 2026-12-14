@@ -46,7 +46,6 @@ it('dispatches a webhook with the correct payload', function(): void {
     // Mock the model
     $rule = Mockery::mock(AutomationRule::class);
     $rule->shouldReceive('getKey')->andReturn(1);
-    $rule->shouldReceive('getMorphClass')->andReturn('automation_rule');
     $rule->shouldReceive('extendableGet')->with('name')->andReturn('Test Rule');
     $rule->shouldReceive('extendableGet')->with('code')->andReturn('test_rule');
 
@@ -55,7 +54,7 @@ it('dispatches a webhook with the correct payload', function(): void {
         ->with('url')
         ->andReturn('https://example.com/webhook');
     $model->shouldReceive('extendableGet')
-        ->with('secret')
+        ->with('signature')
         ->andReturn('secret');
     $model->shouldReceive('extendableGet')
         ->with('automation_rule')
@@ -75,7 +74,6 @@ it('dispatches a webhook with the correct payload and no signature', function():
     // Mock the model
     $rule = Mockery::mock(AutomationRule::class);
     $rule->shouldReceive('getKey')->andReturn(1);
-    $rule->shouldReceive('getMorphClass')->andReturn('automation_rule');
     $rule->shouldReceive('extendableGet')->with('name')->andReturn('Test Rule');
     $rule->shouldReceive('extendableGet')->with('code')->andReturn('test_rule');
     $model = Mockery::mock(RuleAction::class);
@@ -83,7 +81,7 @@ it('dispatches a webhook with the correct payload and no signature', function():
         ->with('url')
         ->andReturn('https://example.com/webhook');
     $model->shouldReceive('extendableGet')
-        ->with('secret')
+        ->with('signature')
         ->andReturn(null);
     $model->shouldReceive('extendableGet')
         ->with('automation_rule')
@@ -95,4 +93,64 @@ it('dispatches a webhook with the correct payload and no signature', function():
         && $job->payload['test'] === 'data'
         && $job->webhookUrl === 'https://example.com/webhook'
         && !array_has($job->headers, ['Signature']));
+});
+
+it('dispatches a signed webhook from a saved automation rule action', function(): void {
+    Queue::fake();
+
+    $rule = AutomationRule::create([
+        'code' => 'webhook_rule',
+        'name' => 'Webhook Rule',
+        'event_class' => 'SomeEvent',
+        'is_custom' => 1,
+        'status' => 1,
+    ]);
+    $action = $rule->actions()->create([
+        'class_name' => SendWebhook::class,
+        'options' => ['url' => 'https://example.com/webhook', 'signature' => 'rule-secret'],
+    ]);
+
+    (new SendWebhook($action->fresh()))->triggerAction(['test' => 'data']);
+
+    Queue::assertPushed(CallWebhookJob::class, fn(CallWebhookJob $job): bool => $job->payload['action'] === 'webhook_rule'
+        && $job->webhookUrl === 'https://example.com/webhook'
+        && $job->meta['webhook_id'] === $rule->getKey()
+        && $job->meta['webhook_type'] === AutomationRule::class
+        && $job->headers['Signature'] === hash_hmac('sha256', json_encode($job->payload), 'rule-secret'));
+});
+
+it('queues a webhook whose event parameters hold objects that cannot be serialized', function(): void {
+    Queue::fake();
+
+    $rule = AutomationRule::create([
+        'code' => 'webhook_rule',
+        'name' => 'Webhook Rule',
+        'event_class' => 'SomeEvent',
+        'is_custom' => 1,
+        'status' => 1,
+    ]);
+    $action = $rule->actions()->create([
+        'class_name' => SendWebhook::class,
+        'options' => ['url' => 'https://example.com/webhook', 'signature' => 'rule-secret'],
+    ]);
+    $status = new class
+    {
+        public string $name = 'Preparation';
+
+        public $callback;
+
+        public function __construct()
+        {
+            $this->callback = fn(): bool => true;
+        }
+    };
+
+    $action = $action->fresh();
+    $action->applyCustomData();
+
+    (new SendWebhook($action))->triggerAction(['order_id' => 5, 'status' => $status]);
+
+    Queue::assertPushed(CallWebhookJob::class, fn(CallWebhookJob $job): bool => $job->payload['order_id'] === 5
+        && $job->payload['status']['name'] === 'Preparation'
+        && is_string(serialize($job)));
 });
