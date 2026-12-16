@@ -14,6 +14,4 @@ return new class extends Migration
             $table->text('event_code')->nullable();
         });
     }
-
-    public function down(): void {}
 };

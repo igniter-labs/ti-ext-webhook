@@ -14,6 +14,4 @@ return new class extends Migration
             $table->text('exception')->nullable();
         });
     }
-
-    public function down(): void {}
 };

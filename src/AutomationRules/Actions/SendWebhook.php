@@ -7,6 +7,7 @@ namespace IgniterLabs\Webhook\AutomationRules\Actions;
 use Igniter\Automation\AutomationException;
 use Igniter\Automation\Classes\BaseAction;
 use Igniter\Automation\Models\RuleAction;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Override;
 use Spatie\WebhookServer\WebhookCall;
 
@@ -58,10 +59,12 @@ class SendWebhook extends BaseAction
 
         $webhookJob = WebhookCall::create()->url($webhookUrl);
 
-        $payload = array_except($params, ['order', 'reservation']);
+        // The payload is sent as JSON: reduce it to plain data, so models and closures in the
+        // event parameters do not stop the webhook job from being queued.
+        $payload = json_decode((string)json_encode(array_except($params, ['order', 'reservation'])), true) ?: [];
         $webhookJob->payload(['action' => $this->model->automation_rule->code] + $payload);
 
-        if (strlen((string)$webhookSecret = $this->model->secret) !== 0) {
+        if (strlen((string)$webhookSecret = $this->model->signature) !== 0) {
             $webhookJob->useSecret($webhookSecret);
         } else {
             $webhookJob->doNotSign();
@@ -69,7 +72,7 @@ class SendWebhook extends BaseAction
 
         $webhookJob->meta([
             'webhook_id' => $this->model->automation_rule->getKey(),
-            'webhook_type' => $this->model->automation_rule->getMorphClass(),
+            'webhook_type' => Relation::getMorphAlias($this->model->automation_rule::class),
             'name' => $this->model->automation_rule->name,
             'event_code' => $this->model->automation_rule->code,
         ]);

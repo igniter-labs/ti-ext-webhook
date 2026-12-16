@@ -1,7 +1,7 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property Igniter\\Automation\\Models\\RuleAction\:\:\$secret\.$#'
+			message: '#^Access to an undefined property Igniter\\Automation\\Models\\RuleAction\:\:\$signature\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/AutomationRules/Actions/SendWebhook.php
@@ -19,9 +19,21 @@ parameters:
 			path: src/Classes/BaseEvent.php
 
 		-
+			message: '#^Call to function is_null\(\) with Illuminate\\Database\\Eloquent\\Collection\<int, IgniterLabs\\Webhook\\Models\\Settings\> will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Classes/WebhookManager.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Database\\Eloquent\\Collection\<int, IgniterLabs\\Webhook\\Models\\Settings\> and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Classes/WebhookManager.php
+
+		-
 			message: '#^Ternary operator condition is always true\.$#'
 			identifier: ternary.alwaysTrue
-			count: 4
+			count: 3
 			path: src/Classes/WebhookManager.php
 
 		-
