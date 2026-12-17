@@ -16,8 +16,8 @@ class OutgoingFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->word(),
-            'url' => $this->faker->url(),
+            'name' => fake()->word(),
+            'url' => fake()->url(),
             'events' => [],
             'config_data' => [],
             'is_active' => true,
