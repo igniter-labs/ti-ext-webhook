@@ -150,3 +150,41 @@ it('lets listeners skip a webhook for an event', function(): void {
     Queue::assertPushed(CallWebhookJob::class, fn(CallWebhookJob $job): bool => $job->webhookUrl === $kept->url);
     expect($seen[0])->toBe(['category', 'created', ['original-arg']]);
 });
+
+it('sends webhooks with settings changed after the worker booted', function(): void {
+    Queue::fake();
+    // The long-running worker booted the manager before the admin changed the settings.
+    resolve(WebhookManager::class)->boot();
+    Outgoing::factory()->create([
+        'url' => 'https://live.test',
+        'events' => ['category'],
+        'is_active' => true,
+        'config_data' => ['secret_key' => 'test-secret'],
+    ]);
+
+    Settings::set([
+        'timeout_in_seconds' => 45,
+        'tries' => 7,
+        'server_signature_header' => 'X-Live-Signature',
+        'headers' => [['key' => 'X-Live', 'value' => 'yes']],
+    ]);
+
+    resolve(WebhookManager::class)->runWebhookEvent('category', 'created', ['category' => ['name' => 'Pizza']]);
+
+    Queue::assertPushed(CallWebhookJob::class, fn(CallWebhookJob $job): bool => $job->requestTimeout === 45
+        && $job->tries === 7
+        && ($job->headers['X-Live'] ?? null) === 'yes'
+        && array_key_exists('X-Live-Signature', $job->headers));
+});
+
+it('drops a header that was removed from the settings', function(): void {
+    Settings::set(['headers' => [['key' => 'X-Old', 'value' => 'old']]]);
+    $this->manager->applyWebhookConfigValues();
+
+    Settings::set(['headers' => [['key' => 'X-New', 'value' => 'new']]]);
+    $this->manager->applyWebhookConfigValues();
+
+    expect(config('webhook-server.headers'))
+        ->toHaveKey('X-New', 'new')
+        ->not->toHaveKey('X-Old');
+});

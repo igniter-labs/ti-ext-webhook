@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Spatie\WebhookServer\WebhookCall;
 
 class WebhookManager
 {
@@ -29,6 +30,11 @@ class WebhookManager
 
     protected bool $booted = false;
 
+    /**
+     * @var array|null The package's webhook-server config, before any settings were applied.
+     */
+    protected ?array $defaultConfig = null;
+
     public function boot(): void
     {
         if ($this->booted) {
@@ -39,20 +45,38 @@ class WebhookManager
             return;
         }
 
-        $this->applyWebhookConfigValues();
         $this->bindWebhookEvents();
 
         $this->booted = true;
     }
 
+    /**
+     * A webhook call set up with the current webhook settings.
+     */
+    public function newWebhookCall(): WebhookCall
+    {
+        $this->applyWebhookConfigValues();
+
+        return WebhookCall::create();
+    }
+
+    /**
+     * Applies the current webhook settings over the package's webhook-server config. Called each
+     * time a webhook is created or sent, not once at boot: in long-running workers such as Octane
+     * or queue workers, boot happens once, and settings changed later must still take effect.
+     * Each call starts from the package defaults, so repeated calls do not pile up headers or keep
+     * a setting that was since cleared.
+     */
     public function applyWebhookConfigValues(): void
     {
+        $defaults = $this->defaultConfig ??= (array)Config::get('webhook-server', []);
+
         $verifySsl = Settings::get('verify_ssl');
-        Config::set('webhook-server.verify_ssl', is_null($verifySsl) || $verifySsl === '' ? Config::get('webhook-server.verify_ssl') : (bool)$verifySsl);
-        Config::set('webhook-server.timeout_in_seconds', Settings::get('timeout_in_seconds') ?: Config::get('webhook-server.timeout_in_seconds'));
-        Config::set('webhook-server.tries', Settings::get('tries') ?: Config::get('webhook-server.tries'));
-        Config::set('webhook-server.signature_header_name', Settings::get('server_signature_header') ?: Config::get('webhook-server.signature_header_name'));
-        Config::set('webhook-server.headers', array_merge(Config::get('webhook-server.headers', []), Settings::getHeaders()));
+        Config::set('webhook-server.verify_ssl', is_null($verifySsl) || $verifySsl === '' ? array_get($defaults, 'verify_ssl') : (bool)$verifySsl);
+        Config::set('webhook-server.timeout_in_seconds', Settings::get('timeout_in_seconds') ?: array_get($defaults, 'timeout_in_seconds'));
+        Config::set('webhook-server.tries', Settings::get('tries') ?: array_get($defaults, 'tries'));
+        Config::set('webhook-server.signature_header_name', Settings::get('server_signature_header') ?: array_get($defaults, 'signature_header_name'));
+        Config::set('webhook-server.headers', array_merge((array)array_get($defaults, 'headers', []), Settings::getHeaders()));
     }
 
     public function isConfigured(): bool
