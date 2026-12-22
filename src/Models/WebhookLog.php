@@ -7,6 +7,7 @@ namespace IgniterLabs\Webhook\Models;
 use GuzzleHttp\Psr7\Response;
 use Igniter\Flame\Database\Factories\HasFactory;
 use Igniter\Flame\Database\Model;
+use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Spatie\WebhookServer\Events\WebhookCallEvent;
@@ -28,6 +29,9 @@ use Spatie\WebhookServer\Events\WebhookCallSucceededEvent;
  * @property string $event_code
  * @property string $exception
  */
+#[Appends([
+    'status_name', 'created_since',
+])]
 class WebhookLog extends Model
 {
     use HasFactory;
@@ -46,17 +50,6 @@ class WebhookLog extends Model
         'morphTo' => [
             'webhook' => [Outgoing::class, 'name' => 'webhook'],
         ],
-    ];
-
-    protected $casts = [
-        'webhook_id' => 'integer',
-        'is_success' => 'boolean',
-        'payload' => 'array',
-        'response' => 'array',
-    ];
-
-    protected $appends = [
-        'status_name', 'created_since',
     ];
 
     //
@@ -124,5 +117,15 @@ class WebhookLog extends Model
     public function prunable(): Builder
     {
         return static::query()->where('created_at', '<=', now()->subMonth());
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'webhook_id' => 'integer',
+            'is_success' => 'boolean',
+            'payload' => 'array',
+            'response' => 'array',
+        ];
     }
 }

@@ -9,6 +9,7 @@ use Igniter\Flame\Database\Model;
 use Igniter\Flame\Exception\SystemException;
 use IgniterLabs\Webhook\Classes\BaseEvent;
 use IgniterLabs\Webhook\Classes\WebhookManager;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -27,6 +28,7 @@ use Spatie\WebhookServer\WebhookCall;
  * @property string $updated_at
  * @method setEventPayload(array $payload)
  */
+#[Unguarded]
 class Outgoing extends Model
 {
     use HasFactory;
@@ -38,18 +40,10 @@ class Outgoing extends Model
 
     public $timestamps = true;
 
-    protected $guarded = [];
-
     public $relation = [
         'morphMany' => [
             'deliveries' => [WebhookLog::class, 'name' => 'webhook', 'delete' => true],
         ],
-    ];
-
-    protected $casts = [
-        'is_active' => 'boolean',
-        'events' => 'array',
-        'config_data' => 'array',
     ];
 
     protected $eventClassName;
@@ -142,5 +136,14 @@ class Outgoing extends Model
     public function getEventObject(): mixed
     {
         return $this->asExtension($this->eventClassName);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'events' => 'array',
+            'config_data' => 'array',
+        ];
     }
 }
