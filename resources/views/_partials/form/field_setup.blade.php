@@ -6,7 +6,7 @@
         name="setup_event_code"
         class="form-control"
         data-request="onLoadSetupInstructions"
-        data-progress-indicator="@lang('admin::lang.text_loading')"
+        data-progress-indicator="{{ __('admin::lang.text_loading') }}"
         autocomplete="off"
     >
         <option value="">@lang('admin::lang.text_please_select')</option>
