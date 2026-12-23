@@ -11,13 +11,13 @@
     ],
     "require": {
         "spatie/laravel-webhook-server": "^3.8",
-        "tastyigniter/core": "^v4.0",
-        "tastyigniter/ti-ext-api": "^v4.0",
-        "tastyigniter/ti-ext-automation": "^v4.0",
-        "tastyigniter/ti-ext-cart": "^v4.0",
-        "tastyigniter/ti-ext-local": "^v4.0",
-        "tastyigniter/ti-ext-user": "^v4.0",
-        "tastyigniter/ti-ext-reservation": "^v4.0"
+        "tastyigniter/core": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-api": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-automation": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-cart": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-local": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-user": "5.x-dev as 5.0",
+        "tastyigniter/ti-ext-reservation": "5.x-dev as 5.0"
     },
     "require-dev": {
         "laravel/pint": "^1.2",
