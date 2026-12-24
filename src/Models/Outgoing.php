@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
-use Spatie\WebhookServer\WebhookCall;
 
 /**
  * Outgoing Webhook Model
@@ -76,7 +75,7 @@ class Outgoing extends Model
         $options = $this->config_data ?? [];
         $secretKey = array_get($options, 'secret_key');
 
-        $webhookJob = WebhookCall::create()->url($this->url);
+        $webhookJob = resolve(WebhookManager::class)->newWebhookCall()->url($this->url);
 
         $webhookJob->verifySsl((bool)array_get($options, 'verify_ssl', true));
 

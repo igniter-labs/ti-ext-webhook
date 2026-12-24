@@ -7,9 +7,9 @@ namespace IgniterLabs\Webhook\AutomationRules\Actions;
 use Igniter\Automation\AutomationException;
 use Igniter\Automation\Classes\BaseAction;
 use Igniter\Automation\Models\RuleAction;
+use IgniterLabs\Webhook\Classes\WebhookManager;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Override;
-use Spatie\WebhookServer\WebhookCall;
 
 /**
  * SendWebhook Action
@@ -57,7 +57,7 @@ class SendWebhook extends BaseAction
             throw new AutomationException('Send Webhook event rule is missing a valid webhook url');
         }
 
-        $webhookJob = WebhookCall::create()->url($webhookUrl);
+        $webhookJob = resolve(WebhookManager::class)->newWebhookCall()->url($webhookUrl);
 
         // The payload is sent as JSON: reduce it to plain data, so models and closures in the
         // event parameters do not stop the webhook job from being queued.
